@@ -81,3 +81,34 @@ def test_invalid_settings():
         mc.asian_mc_price(*PARAMS, 1000, 0)
     with pytest.raises(ValueError):
         mc.control_variate_mc_price(*PARAMS, 1000, pilot_fraction=1)
+
+
+@pytest.mark.parametrize("pricer", PRICERS)
+def test_no_positive_payoffs(pricer):
+    # The analytical price is positive even when this sample misses the tail.
+    args = (100., 200., 1., .05, .2)
+    assert mc.black_scholes(*args) > 0
+    with np.errstate(divide="raise", invalid="raise"):
+        result = pricer(*args, 1000, seed=42)
+    assert result["Price"] == result["Standard Error"] == 0
+    assert np.isnan(result["CI Lower"]) and np.isnan(result["CI Upper"])
+    for key in ("Payoff Correlation", "Control Correlation"):
+        if key in result:
+            assert np.isnan(result[key])
+
+
+@pytest.mark.parametrize("use_control", [False, True])
+def test_constant_asian_payoffs(use_control):
+    with np.errstate(divide="raise", invalid="raise"):
+        result = mc.asian_mc_price(100, 200, 1, .05, .2, 1000, 12, use_control, seed=42)
+    assert result["Variance"] == 0
+    assert np.isnan(result["CI Lower"]) and np.isnan(result["CI Upper"])
+    assert np.isnan(result["Correlation"])
+
+
+@pytest.mark.parametrize("pricer", PRICERS)
+def test_nonconstant_payoffs_keep_normal_interval(pricer):
+    result = pricer(*PARAMS, 1000, seed=42)
+    half_width = 1.95996398454 * result["Standard Error"]
+    assert result["CI Lower"] == pytest.approx(result["Price"] - half_width)
+    assert result["CI Upper"] == pytest.approx(result["Price"] + half_width)
