@@ -34,7 +34,33 @@ Python notebook studying European and discretely monitored arithmetic Asian call
 The antithetic estimator uses half as many independent normal draws at a fixed payoff budget, which may help explain its observed time-adjusted efficiency exceeding its variance efficiency.
 
 ## Run locally
-Using Python 3.13.17, create a virtual environment, install `pip install -r requirements.txt`, open `option_pricing.ipynb` and run all cells in order. Full experiments may take several minutes. Fixed random seeds support reproducibility; runtime measurements depend on hardware.
+Using Python 3.13, create a virtual environment, install `pip install -r requirements.txt`, open `option_pricing.ipynb` and run all cells in order. Full experiments may take several minutes. Fixed random seeds support reproducibility; runtime measurements depend on hardware.
 
 ## Interpretation
 European methods are compared at equal payoff budgets; Asian methods use equal path counts, with two payoffs per control-variate path. Core pricing timings exclude diagnostic correlations but include pilot estimation and confidence intervals. The notebook includes saved results and conclusions. Timing ratios are hardware-dependent, not guaranteed speedups. The model assumes constant volatility and interest rates; it is not calibrated to market data.
+
+## Running the modular version
+
+The original experiments and discussion are in `option_pricing.ipynb`. Keep the notebook in the same folder as `mc_pricing.py`, which implements pricing, variance reduction, path simulation and Greeks. For a quick example:
+
+```python
+from mc_pricing import control_variate_mc_price
+
+result = control_variate_mc_price(100, 100, 1, 0.05, 0.2, 100_000, seed=42)
+print(result["Price"], result["Standard Error"])
+```
+
+The model requires positive spot, strike, maturity and volatility. Zero-time and deterministic limits are outside this implementation. Estimators need at least two independent samples to report a standard error. Antithetic sampling requires an even budget of at least four. Control variates also require at least two pilot and two main observations.
+
+### Tests
+
+In a clean Python 3.13 environment, run:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The notebook and tests use Python 3.13 with the same five pinned dependencies. For interactive use, select this environment as the kernel in a notebook editor.
+
+The fixed-seed tests compare estimates with analytical benchmarks within four estimated standard errors. They catch regressions but cannot prove unbiasedness. Repeated experiments and timing comparisons remain in the notebook. The workflow runs only the fast tests on pushes and pull requests.
