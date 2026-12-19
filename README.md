@@ -1,5 +1,7 @@
 # Monte Carlo Option Pricing
 
+[![Pricing tests](https://github.com/SelinaHQ/Monte-Carlo-Option-Pricing/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/SelinaHQ/Monte-Carlo-Option-Pricing/actions/workflows/tests.yml)
+
 Python notebook studying European and discretely monitored arithmetic Asian call pricing under risk-neutral geometric Brownian motion.
 
 ## Methods
@@ -51,6 +53,8 @@ print(result["Price"], result["Standard Error"])
 ```
 
 The model requires positive spot, strike, maturity and volatility. Zero-time and deterministic limits are outside this implementation. Estimators need at least two independent samples to report a standard error. Antithetic sampling requires an even budget of at least four. Control variates also require at least two pilot and two main observations.
+
+If the estimated standard error is zero, both confidence limits are returned as `NaN`. For example, a deep out-of-the-money call may have no positive payoffs in a finite sample even though its true price is positive. Correlations are also `NaN` when either sample is constant.
 
 ### Tests
 

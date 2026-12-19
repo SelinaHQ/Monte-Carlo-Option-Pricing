@@ -69,6 +69,20 @@ def _option_payoff(ST, K, option_type="call"):
         raise ValueError("Invalid option type.")
 
 
+def _confidence_interval(price, se):
+    # Constant samples can miss rare payoffs entirely.
+    if se == 0:
+        return np.nan, np.nan
+    half_width = norm.ppf(0.975) * se
+    return price - half_width, price + half_width
+
+
+def _correlation(x, y):
+    if np.ptp(x) == 0 or np.ptp(y) == 0:
+        return np.nan
+    return np.corrcoef(x, y)[0, 1]
+
+
 def monte_carlo_price(
     S, K, T, r, sigma, N,
     option_type="call", seed=42
@@ -92,10 +106,7 @@ def monte_carlo_price(
     variance = np.var(discounted_payoffs, ddof=1)
     se = np.sqrt(variance / N)
 
-    critical_value = norm.ppf(0.975)
-
-    ci_lower = price - critical_value * se
-    ci_upper = price + critical_value * se
+    ci_lower, ci_upper = _confidence_interval(price, se)
 
     runtime = perf_counter() - start
 
@@ -153,15 +164,10 @@ def antithetic_mc_price(
     variance = np.var(paired_payoffs, ddof=1)
     se = np.sqrt(variance / M)
 
-    critical_value = norm.ppf(0.975)
-
-    ci_lower = price - critical_value * se
-    ci_upper = price + critical_value * se
+    ci_lower, ci_upper = _confidence_interval(price, se)
     runtime = perf_counter() - start
 
-    correlation = np.corrcoef(
-        payoff_positive, payoff_negative
-    )[0, 1]
+    correlation = _correlation(payoff_positive, payoff_negative)
 
     return {
         "Price": price,
@@ -247,15 +253,10 @@ def control_variate_mc_price(
 
     se = np.sqrt(variance / N_main)
 
-    critical_value = norm.ppf(0.975)
-
-    ci_lower = price - critical_value * se
-    ci_upper = price + critical_value * se
+    ci_lower, ci_upper = _confidence_interval(price, se)
     runtime = perf_counter() - start
 
-    correlation = np.corrcoef(
-        X_main, Y_main
-    )[0, 1]
+    correlation = _correlation(X_main, Y_main)
 
     return {
         "Price": price,
@@ -603,12 +604,10 @@ def asian_mc_price(
 
     se = np.sqrt(variance / N_main)
 
-    critical_value = norm.ppf(0.975)
-    ci_lower = price - critical_value * se
-    ci_upper = price + critical_value * se
+    ci_lower, ci_upper = _confidence_interval(price, se)
     runtime = perf_counter() - start
     if use_control:
-        correlation = np.corrcoef(X, Y)[0, 1] if np.std(X) > 0 and np.std(Y) > 0 else np.nan
+        correlation = _correlation(X, Y)
 
     return {
         "Price": price,
